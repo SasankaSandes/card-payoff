@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Card Payoff</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: #2a2a38;
+    --seylan: #00e5a0;
+    --ntb: #ff6b6b;
+    --union: #ffa94d;
+    --text: #f0f0f8;
+    --muted: #6b6b88;
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    padding-bottom: 100px;
+  }
+
+  /* Header */
+  .header {
+    padding: 56px 20px 20px;
+    background: linear-gradient(180deg, #0f0f18 0%, transparent 100%);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 4px;
+  }
+
+  .app-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .month-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 20px;
+    color: var(--muted);
+  }
+
+  .total-debt {
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .total-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin: 16px 20px 0;
+    background: var(--surface2);
+    height: 4px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--seylan), var(--union));
+    border-radius: 4px;
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    margin: 6px 20px 0;
+  }
+
+  .progress-labels span {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Section */
+  .section {
+    padding: 24px 20px 8px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.15s;
+    cursor: pointer;
+  }
+
+  .card:active { transform: scale(0.98); }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .card.seylan::before { background: var(--seylan); }
+  .card.ntb::before { background: var(--ntb); }
+  .card.union::before { background: var(--union); }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .card-name {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .card-name.seylan { color: var(--seylan); }
+  .card-name.ntb { color: var(--ntb); }
+  .card-name.union { color: var(--union); }
+
+  .card-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .status-clear { background: rgba(0,229,160,0.12); color: var(--seylan); }
+  .status-active { background: rgba(255,107,107,0.12); color: var(--ntb); }
+  .status-warning { background: rgba(255,169,77,0.12); color: var(--union); }
+  .status-epp { background: rgba(0,229,160,0.08); color: var(--muted); }
+
+  .card-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .card-stat { }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+
+  .stat-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .stat-value.highlight-green { color: var(--seylan); }
+  .stat-value.highlight-red { color: var(--ntb); }
+  .stat-value.highlight-orange { color: var(--union); }
+
+  /* Bar within card */
+  .card-progress {
+    margin-top: 12px;
+    background: var(--surface2);
+    height: 3px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .card-progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  .seylan .card-progress-fill { background: var(--seylan); }
+  .ntb .card-progress-fill { background: var(--ntb); }
+  .union .card-progress-fill { background: var(--union); }
+
+  /* Schedule table */
+  .schedule {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .schedule-row {
+    display: grid;
+    grid-template-columns: 80px 1fr 1fr 1fr;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .schedule-row:last-child { border-bottom: none; }
+  .schedule-row.header-row { background: var(--surface2); }
+  .schedule-row.current-row { background: rgba(0,229,160,0.05); }
+  .schedule-row.cleared { opacity: 0.4; }
+
+  .schedule-cell {
+    padding: 10px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+  }
+
+  .schedule-row.header-row .schedule-cell {
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .month-col { color: var(--text); font-weight: 500; }
+  .seylan-col { color: var(--seylan); }
+  .ntb-col { color: var(--ntb); }
+  .union-col { color: var(--union); }
+
+  .milestone-tag {
+    display: inline-block;
+    font-size: 8px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  /* Payment input section */
+  .payment-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .input-group {
+    margin-bottom: 12px;
+  }
+
+  .input-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .amount-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    -webkit-appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  .amount-input:focus { border-color: var(--seylan); }
+
+  .card-select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .pay-btn {
+    width: 100%;
+    background: var(--seylan);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+    margin-top: 4px;
+  }
+
+  .pay-btn:active { opacity: 0.85; transform: scale(0.98); }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 10px 0 28px;
+  }
+
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 6px;
+    transition: opacity 0.15s;
+  }
+
+  .nav-item:active { opacity: 0.6; }
+
+  .nav-icon {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .nav-label {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: color 0.15s;
+  }
+
+  .nav-item.active .nav-label { color: var(--seylan); }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--seylan);
+    color: #000;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-radius: 20px;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Interest saved pill */
+  .interest-pill {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(0,229,160,0.06);
+    border: 1px solid rgba(0,229,160,0.15);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+  }
+
+  .pill-label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .pill-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--seylan);
+    font-weight: 500;
+  }
+
+  .cleared-banner {
+    text-align: center;
+    padding: 20px;
+    font-size: 28px;
+    letter-spacing: -0.5px;
+    font-weight: 800;
+    color: var(--seylan);
+  }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- VIEWS -->
+
+<!-- VIEW: Overview -->
+<div class="view active" id="view-overview">
+
+  <div class="header">
+    <div class="header-top">
+      <span class="app-title">Card Payoff</span>
+      <span class="month-badge" id="current-month-badge">MAY 2026</span>
+    </div>
+    <div class="total-debt" id="total-debt-display">LKR 0</div>
+    <div class="total-label">TOTAL OUTSTANDING</div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="overall-progress" style="width:0%"></div>
+    </div>
+    <div class="progress-labels">
+      <span id="progress-pct">0% cleared</span>
+      <span id="original-total-label">of LKR 0</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Cards</div>
+
+    <!-- Seylan -->
+    <div class="card seylan" onclick="switchView('pay')">
+      <div class="card-header">
+        <span class="card-name seylan">Seylan</span>
+        <span class="card-status" id="seylan-status">EPP ONLY</span>
+      </div>
+      <div class="card-body">
+        <div class="card-stat">
+          <div class="stat-label">Balance</div>
+          <div class="stat-value highlight-green" id="seylan-balance">LKR 0</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Monthly EPP</div>
+          <div class="stat-value">LKR 5,625</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Limit</div>
+          <div class="stat-value">LKR 250,000</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Due Date</div>
+          <div class="stat-value" id="seylan-due">26 MAY</div>
+        </div>
+      </div>
+      <div class="card-progress">
+        <div class="card-progress-fill" id="seylan-prog" style="width:100%"></div>
+      </div>
+    </div>
+
+    <!-- NTB -->
+    <div class="card ntb" onclick="switchView('pay')">
+      <div class="card-header">
+        <span class="card-name ntb">NTB World</span>
+        <span class="card-status status-active" id="ntb-status">PRIORITY</span>
+      </div>
+      <div class="card-body">
+        <div class="card-stat">
+          <div class="stat-label">Balance</div>
+          <div class="stat-value highlight-red" id="ntb-balance">LKR 119,960</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Monthly Subs</div>
+          <div class="stat-value">~LKR 20,000</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Limit</div>
+          <div class="stat-value">LKR 130,000</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Due Date</div>
+          <div class="stat-value">08 JUN</div>
+        </div>
+      </div>
+      <div class="card-progress">
+        <div class="card-progress-fill" id="ntb-prog" style="width:8%"></div>
+      </div>
+    </div>
+
+    <!-- Union Bank -->
+    <div class="card union" onclick="switchView('pay')">
+      <div class="card-header">
+        <span class="card-name union">Union Bank</span>
+        <span class="card-status status-warning" id="union-status">ACCRUING</span>
+      </div>
+      <div class="card-body">
+        <div class="card-stat">
+          <div class="stat-label">Balance</div>
+          <div class="stat-value highlight-orange" id="union-balance">LKR 189,929</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Interest/mo</div>
+          <div class="stat-value highlight-orange" id="union-interest">~LKR 4,115</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Limit</div>
+          <div class="stat-value">LKR 200,000</div>
+        </div>
+        <div class="card-stat">
+          <div class="stat-label">Due Date</div>
+          <div class="stat-value">26 MAY</div>
+        </div>
+      </div>
+      <div class="card-progress">
+        <div class="card-progress-fill" id="union-prog" style="width:5%"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="section">
+    <div class="section-title">Summary</div>
+    <div class="interest-pill">
+      <span class="pill-label">Total interest to pay</span>
+      <span class="pill-value">LKR 57,736</span>
+    </div>
+    <div class="interest-pill" style="border-color:rgba(255,169,77,0.15);background:rgba(255,169,77,0.06);">
+      <span class="pill-label">NTB clears</span>
+      <span class="pill-value" style="color:var(--union)">Feb 2027</span>
+    </div>
+    <div class="interest-pill" style="border-color:rgba(255,107,107,0.15);background:rgba(255,107,107,0.06);">
+      <span class="pill-label">Union clears</span>
+      <span class="pill-value" style="color:var(--ntb)">Jun 2027</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- VIEW: Schedule -->
+<div class="view" id="view-schedule">
+  <div class="header" style="padding-top:56px;padding-bottom:12px">
+    <div class="app-title" style="margin-bottom:8px">Payoff Schedule</div>
+  </div>
+
+  <div style="padding:0 20px;">
+    <div class="schedule" id="schedule-table">
+      <div class="schedule-row header-row">
+        <div class="schedule-cell month-col">Month</div>
+        <div class="schedule-cell seylan-col">Seylan</div>
+        <div class="schedule-cell ntb-col">NTB</div>
+        <div class="schedule-cell union-col">Union</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW: Pay -->
+<div class="view" id="view-pay">
+  <div class="header" style="padding-top:56px;padding-bottom:12px">
+    <div class="app-title" style="margin-bottom:8px">Log Payment</div>
+  </div>
+
+  <div style="padding:0 20px;">
+    <div class="payment-section">
+      <div class="input-group">
+        <label class="input-label">Card</label>
+        <select class="card-select" id="pay-card" style="width:100%">
+          <option value="seylan">Seylan</option>
+          <option value="ntb">NTB World</option>
+          <option value="union">Union Bank</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Amount (LKR)</label>
+        <input type="number" class="amount-input" id="pay-amount" placeholder="0.00" inputmode="decimal">
+      </div>
+      <button class="pay-btn" onclick="logPayment()">LOG PAYMENT</button>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="section-title">Payment History</div>
+      <div id="payment-history" style="margin-top:8px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <div class="nav-item active" id="nav-overview" onclick="switchView('overview')">
+    <span class="nav-icon">◈</span>
+    <span class="nav-label">Overview</span>
+  </div>
+  <div class="nav-item" id="nav-schedule" onclick="switchView('schedule')">
+    <span class="nav-icon">◷</span>
+    <span class="nav-label">Schedule</span>
+  </div>
+  <div class="nav-item" id="nav-pay" onclick="switchView('pay')">
+    <span class="nav-icon">⊕</span>
+    <span class="nav-label">Pay</span>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────
+const ORIGINAL_TOTAL = 46337.91 + 7913.66 + 25748.43 + 119959.90 + 189928.49;
+// After today's payment of 80k, remaining balances:
+const INITIAL = {
+  seylan: 0,       // paid today
+  ntb: 119959.90,
+  union: 189928.49
+};
+
+const RATE = 0.26 / 12;
+const EPP = 5624.58;
+const SUBS = 20000;
+
+// Schedule data (pre-calculated)
+const SCHEDULE = [
+  { month: "Today", seylan: 46337.91, ntb: 25748.43, union: 7913.66, note: "80k deploy" },
+  { month: "Jun '26", seylan: 24172.58, ntb: 18066, union: 7762, ntbBal: 124493, unionBal: 186282 },
+  { month: "Jul '26", seylan: 5625, ntb: 36763, union: 7613, ntbBal: 110428, unionBal: 182705 },
+  { month: "Aug '26", seylan: 5625, ntb: 36909, union: 7467, ntbBal: 95912, unionBal: 179197 },
+  { month: "Sep '26", seylan: 5625, ntb: 37052, union: 7323, ntbBal: 80938, unionBal: 175757 },
+  { month: "Oct '26", seylan: 5625, ntb: 37193, union: 7182, ntbBal: 65498, unionBal: 172382 },
+  { month: "Nov '26", seylan: 5625, ntb: 37331, union: 7045, ntbBal: 49587, unionBal: 169072 },
+  { month: "Dec '26", seylan: 5625, ntb: 37466, union: 6909, ntbBal: 33195, unionBal: 165826 },
+  { month: "Jan '27", seylan: 5625, ntb: 37599, union: 6777, ntbBal: 16316, unionBal: 162642 },
+  { month: "Feb '27", seylan: 5625, ntb: 36669, union: 7706, ntbBal: 0, unionBal: 158460, milestone: "NTB ✓" },
+  { month: "Mar '27", seylan: 5625, ntb: 0, union: 44375, ntbBal: 0, unionBal: 117518 },
+  { month: "Apr '27", seylan: 5625, ntb: 0, union: 44375, ntbBal: 0, unionBal: 75689 },
+  { month: "May '27", seylan: 5625, ntb: 0, union: 44375, ntbBal: 0, unionBal: 32953 },
+  { month: "Jun '27", seylan: 5625, ntb: 0, union: 33667, ntbBal: 0, unionBal: 0, milestone: "DONE 🎉" },
+];
+
+// Persistent state via localStorage simulation (in-memory for artifact)
+let state = {
+  seylan: INITIAL.seylan,
+  ntb: INITIAL.ntb,
+  union: INITIAL.union,
+  payments: []
+};
+
+// Try load from sessionStorage
+try {
+  const saved = sessionStorage.getItem('cardtracker');
+  if (saved) state = JSON.parse(saved);
+} catch(e) {}
+
+function save() {
+  try { sessionStorage.setItem('cardtracker', JSON.stringify(state)); } catch(e) {}
+}
+
+// ── FORMATTING ─────────────────────────────────────────────────
+function fmt(n) {
+  if (n <= 0) return '—';
+  return 'LKR ' + Math.round(n).toLocaleString('en-LK');
+}
+function fmtShort(n) {
+  if (n <= 0) return '—';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'k';
+  return Math.round(n).toString();
+}
+
+// ── RENDER ─────────────────────────────────────────────────────
+function render() {
+  const total = state.seylan + state.ntb + state.union;
+  const cleared = Math.max(0, ORIGINAL_TOTAL - total);
+  const pct = Math.min(100, (cleared / ORIGINAL_TOTAL) * 100);
+
+  // Header
+  document.getElementById('total-debt-display').textContent =
+    'LKR ' + Math.round(total).toLocaleString('en-LK');
+  document.getElementById('overall-progress').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct.toFixed(1) + '% cleared';
+  document.getElementById('original-total-label').textContent =
+    'of LKR ' + Math.round(ORIGINAL_TOTAL).toLocaleString('en-LK');
+
+  // Month badge
+  const now = new Date();
+  document.getElementById('current-month-badge').textContent =
+    now.toLocaleString('en', {month:'short'}).toUpperCase() + ' ' + now.getFullYear();
+
+  // Seylan
+  document.getElementById('seylan-balance').textContent = fmt(state.seylan);
+  const seylanPct = state.seylan <= 0 ? 100 : Math.max(5, 100 - (state.seylan / 250000) * 100);
+  document.getElementById('seylan-prog').style.width = seylanPct + '%';
+  if (state.seylan <= 0) {
+    document.getElementById('seylan-status').textContent = 'EPP ONLY';
+    document.getElementById('seylan-status').className = 'card-status status-epp';
+  }
+
+  // NTB
+  document.getElementById('ntb-balance').textContent = fmt(state.ntb);
+  const ntbPct = state.ntb <= 0 ? 100 : Math.max(5, 100 - (state.ntb / 145708) * 100);
+  document.getElementById('ntb-prog').style.width = ntbPct + '%';
+  if (state.ntb <= 0) {
+    document.getElementById('ntb-status').textContent = 'CLEARED ✓';
+    document.getElementById('ntb-status').className = 'card-status status-clear';
+  }
+
+  // Union
+  document.getElementById('union-balance').textContent = fmt(state.union);
+  const unionInterest = Math.round(state.union * RATE);
+  document.getElementById('union-interest').textContent = '~LKR ' + unionInterest.toLocaleString();
+  const unionPct = state.union <= 0 ? 100 : Math.max(5, 100 - (state.union / 197842) * 100);
+  document.getElementById('union-prog').style.width = unionPct + '%';
+  if (state.union <= 0) {
+    document.getElementById('union-status').textContent = 'CLEARED ✓';
+    document.getElementById('union-status').className = 'card-status status-clear';
+  }
+
+  renderSchedule();
+  renderHistory();
+}
+
+function renderSchedule() {
+  const table = document.getElementById('schedule-table');
+  // Keep header row
+  while (table.children.length > 1) table.removeChild(table.lastChild);
+
+  SCHEDULE.forEach((row, i) => {
+    const div = document.createElement('div');
+    div.className = 'schedule-row';
+    if (i === 0) div.classList.add('current-row');
+    if (row.milestone === 'DONE 🎉') {
+      div.style.background = 'rgba(0,229,160,0.08)';
+    }
+
+    const monthText = row.milestone
+      ? `${row.month} <span style="background:rgba(0,229,160,0.2);color:var(--seylan);font-size:8px;padding:1px 4px;border-radius:3px;">${row.milestone}</span>`
+      : row.month;
+
+    div.innerHTML = `
+      <div class="schedule-cell month-col" style="font-size:9px;">${monthText}</div>
+      <div class="schedule-cell seylan-col">${fmtShort(row.seylan)}</div>
+      <div class="schedule-cell ntb-col">${row.ntb > 0 ? fmtShort(row.ntb) : '—'}</div>
+      <div class="schedule-cell union-col">${fmtShort(row.union)}</div>
+    `;
+    table.appendChild(div);
+  });
+}
+
+function renderHistory() {
+  const container = document.getElementById('payment-history');
+  if (state.payments.length === 0) {
+    container.innerHTML = '<div style="font-family:DM Mono,monospace;font-size:11px;color:var(--muted);text-align:center;padding:20px 0;">No payments logged yet</div>';
+    return;
+  }
+  container.innerHTML = state.payments.slice().reverse().map(p => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div>
+        <div style="font-size:12px;font-weight:600;color:${p.card==='seylan'?'var(--seylan)':p.card==='ntb'?'var(--ntb)':'var(--union)'};">${p.card.toUpperCase()}</div>
+        <div style="font-family:DM Mono,monospace;font-size:9px;color:var(--muted);">${p.date}</div>
+      </div>
+      <div style="font-family:DM Mono,monospace;font-size:13px;color:var(--text);">LKR ${Math.round(p.amount).toLocaleString()}</div>
+    </div>
+  `).join('');
+}
+
+// ── LOG PAYMENT ────────────────────────────────────────────────
+function logPayment() {
+  const card = document.getElementById('pay-card').value;
+  const amount = parseFloat(document.getElementById('pay-amount').value);
+  if (!amount || amount <= 0) { showToast('Enter a valid amount'); return; }
+
+  state[card] = Math.max(0, state[card] - amount);
+  state.payments.push({
+    card, amount,
+    date: new Date().toLocaleDateString('en-LK', {day:'numeric',month:'short',year:'numeric'})
+  });
+
+  document.getElementById('pay-amount').value = '';
+  save();
+  render();
+  showToast(`LKR ${Math.round(amount).toLocaleString()} logged ✓`);
+}
+
+// ── NAV ────────────────────────────────────────────────────────
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+// ── TOAST ──────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── INIT ───────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
